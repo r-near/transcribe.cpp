@@ -597,12 +597,12 @@ bool primary_is_cpu(const CohereV2Model * m) {
 }
 
 // Greedy steps chained per decode graph compute (DecodeOptions::unroll).
-// Metal only: each compute there has a fixed submit / wait cost (~0.08 ms on
-// an M5 Pro, against ~0.8 ms for a Nano step), and the steps run past eos
-// are wasted, so a short chain wins (4: Nano -12%, 2B -4% decode time on
-// 10 min of audio; 8 loses to the overshoot). Other GPU backends keep one
-// step per compute until measured. TRANSCRIBE_COHERE_V2_DECODE_UNROLL
-// overrides (1 = off).
+// Metal only: each compute there has a fixed submit / wait cost, while the
+// steps run past eos are wasted. Measured on an M5 Pro (10 min of audio,
+// decode time): 4 steps cut Nano by 12% and 2B by 4%; 2 or 8 are no better;
+// short 2B clips lose ~1% to the overshoot. Other GPU backends keep one step
+// per compute until measured. TRANSCRIBE_COHERE_V2_DECODE_UNROLL overrides
+// (1 = off; at most 16, which keeps a 2B graph within its node budget).
 constexpr int kDecodeUnroll = 4;
 
 int decode_unroll(const CohereV2Model * m) {
@@ -610,7 +610,7 @@ int decode_unroll(const CohereV2Model * m) {
         return 1;
     }
     if (const char * env = transcribe::env::str("TRANSCRIBE_COHERE_V2_DECODE_UNROLL"); env != nullptr && env[0]) {
-        return std::clamp(std::atoi(env), 1, 64);
+        return std::clamp(std::atoi(env), 1, 16);
     }
     return kDecodeUnroll;
 }
