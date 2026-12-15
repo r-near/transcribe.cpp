@@ -54,8 +54,10 @@ struct EncoderGraph {
 
     // Inputs (host-filled after allocation).
     ggml_tensor *              mel_in    = nullptr;  // [T_mel, n_mels]
-    ggml_tensor *              rope_cos  = nullptr;  // [hd, T_full]
-    ggml_tensor *              rope_sin  = nullptr;  // [hd, T_full]
+    // RoPE: cos / sin tables on the CPU; positions for ggml's NEOX rope on GPUs.
+    ggml_tensor *              rope_cos  = nullptr;  // [hd, T_full] (CPU)
+    ggml_tensor *              rope_sin  = nullptr;  // [hd, T_full] (CPU)
+    ggml_tensor *              rope_pos  = nullptr;  // [T_full] i32 (GPU)
     ggml_tensor *              attn_mask = nullptr;  // [T_full, T_full] or null (no padding frame)
     ggml_tensor *              conv_mask = nullptr;  // [1, T_full] or null
     // Subsampling time masks [1, T_stage, 1, 1] (null when the stage has no
