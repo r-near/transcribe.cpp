@@ -39,6 +39,10 @@
 #include "ggml-metal.h"
 #endif
 
+#ifdef GGML_USE_HRX
+#include "ggml-hrx.h"
+#endif // GGML_USE_HRX
+
 #ifdef GGML_USE_SYCL
 #include "ggml-sycl.h"
 #endif
@@ -130,95 +134,61 @@ struct ggml_backend_registry {
 
     ggml_backend_registry() {
 #ifdef GGML_USE_CUDA
-        // HIP/MUSA reuse the CUDA backend; filter under their module name.
-#if defined(GGML_USE_HIP)
-        if (reg_allowed("hip")) {
-#elif defined(GGML_USE_MUSA)
-        if (reg_allowed("musa")) {
-#else
-        if (reg_allowed("cuda")) {
-#endif
-            register_backend(ggml_backend_cuda_reg());
-        }
+        register_backend(ggml_backend_cuda_reg());
 #endif
 #ifdef GGML_USE_METAL
-        if (reg_allowed("metal")) {
-            register_backend(ggml_backend_metal_reg());
-        }
+        register_backend(ggml_backend_metal_reg());
 #endif
+#ifdef GGML_USE_HRX
+        register_backend(ggml_backend_hrx_reg());
+#endif // GGML_USE_HRX
 #ifdef GGML_USE_SYCL
-        if (reg_allowed("sycl")) {
-            register_backend(ggml_backend_sycl_reg());
-        }
+        register_backend(ggml_backend_sycl_reg());
 #endif
 #ifdef GGML_USE_VULKAN
     // Add runtime disable check
-    if (getenv("GGML_DISABLE_VULKAN") != nullptr) {
-        GGML_LOG_DEBUG("Vulkan backend disabled by GGML_DISABLE_VULKAN environment variable\n");
-    } else if (reg_allowed("vulkan")) {
+    if (getenv("GGML_DISABLE_VULKAN") == nullptr) {
         register_backend(ggml_backend_vk_reg());
+    } else {
+        GGML_LOG_DEBUG("Vulkan backend disabled by GGML_DISABLE_VULKAN environment variable\n");
     }
 #endif
 #ifdef GGML_USE_WEBGPU
-        if (reg_allowed("webgpu")) {
-            register_backend(ggml_backend_webgpu_reg());
-        }
+        register_backend(ggml_backend_webgpu_reg());
 #endif
 #ifdef GGML_USE_ZDNN
-        if (reg_allowed("zdnn")) {
-            register_backend(ggml_backend_zdnn_reg());
-        }
+        register_backend(ggml_backend_zdnn_reg());
 #endif
 #ifdef GGML_USE_VIRTGPU_FRONTEND
-        if (reg_allowed("virtgpu")) {
-            register_backend(ggml_backend_virtgpu_reg());
-        }
+        register_backend(ggml_backend_virtgpu_reg());
 #endif
 
 #ifdef GGML_USE_OPENCL
-        if (reg_allowed("opencl")) {
-            register_backend(ggml_backend_opencl_reg());
-        }
+        register_backend(ggml_backend_opencl_reg());
 #endif
 #ifdef GGML_USE_ZENDNN
-        if (reg_allowed("zendnn")) {
-            register_backend(ggml_backend_zendnn_reg());
-        }
+        register_backend(ggml_backend_zendnn_reg());
 #endif
 #ifdef GGML_USE_HEXAGON
-        if (reg_allowed("hexagon")) {
-            register_backend(ggml_backend_hexagon_reg());
-        }
+        register_backend(ggml_backend_hexagon_reg());
 #endif
 #ifdef GGML_USE_CANN
-        if (reg_allowed("cann")) {
-            register_backend(ggml_backend_cann_reg());
-        }
+        register_backend(ggml_backend_cann_reg());
 #endif
 #ifdef GGML_USE_BLAS
-        if (reg_allowed("blas")) {
-            register_backend(ggml_backend_blas_reg());
-        }
+        register_backend(ggml_backend_blas_reg());
 #endif
 #ifdef GGML_USE_RPC
-        if (reg_allowed("rpc")) {
-            register_backend(ggml_backend_rpc_reg());
-        }
+        register_backend(ggml_backend_rpc_reg());
 #endif
 #ifdef GGML_USE_OPENVINO
-        if (reg_allowed("openvino")) {
-            register_backend(ggml_backend_openvino_reg());
-        }
+        register_backend(ggml_backend_openvino_reg());
 #endif
 #ifdef GGML_USE_ET
-        if (reg_allowed("et")) {
-            register_backend(ggml_backend_et_reg());
-        }
+        register_backend(ggml_backend_et_reg());
 #endif
 #ifdef GGML_USE_CPU
-        if (reg_allowed("cpu")) {
-            register_backend(ggml_backend_cpu_reg());
-        }
+        register_backend(ggml_backend_cpu_reg());
 #endif
     }
 
@@ -634,6 +604,7 @@ void ggml_backend_load_all_from_path(const char * dir_path) {
     ggml_backend_load_best("cann",     silent, dir_path);
     ggml_backend_load_best("cuda",     silent, dir_path);
     ggml_backend_load_best("hip",      silent, dir_path);
+    ggml_backend_load_best("hrx",      silent, dir_path);
     ggml_backend_load_best("metal",    silent, dir_path);
     ggml_backend_load_best("rpc",      silent, dir_path);
     ggml_backend_load_best("sycl",     silent, dir_path);
